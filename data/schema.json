@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/autron-oxygen/autron-oxygen/schemas/training-example-1.0.0.json",
+  "title": "AuTron 6 Oxygen training example",
+  "description": "One JSONL line = one supervised fine-tuning example for Qwen3.5-2B. Structural rules are encoded here; token-budget and mode rules are enforced by scripts/validate_data.py using configs/thinking_modes.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "mode", "task", "stack", "messages", "meta"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{2,79}$",
+      "description": "Stable unique id, e.g. fe-datatable-high-0001. Must be unique across the dataset."
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["minimal", "low", "medium", "high", "xhigh", "max", "auto"],
+      "description": "Thinking mode this example teaches."
+    },
+    "task": {
+      "type": "string",
+      "enum": [
+        "component_build",
+        "layout_plan",
+        "design_critique",
+        "code_review",
+        "refactor",
+        "a11y_audit",
+        "responsive_debug",
+        "design_tokens",
+        "explain"
+      ]
+    },
+    "stack": {
+      "type": "string",
+      "enum": ["react-tailwind-shadcn", "nextjs-tailwind", "vue-nuxt-tailwind", "html-css-js", "mixed"],
+      "description": "Primary frontend stack requested in the user turn."
+    },
+    "language": {
+      "type": "string",
+      "default": "en",
+      "description": "BCP-47 language tag of the user request and answer."
+    },
+    "system": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional task-specific system note. It is APPENDED after the base system prompt and the mode directive; it never replaces them."
+    },
+    "messages": {
+      "type": "array",
+      "minItems": 2,
+      "description": "Conversation turns. Roles must alternate user, assistant, user, assistant... and end with assistant. The optional system prompt is built by the trainer, not stored here.",
+      "prefixItems": [
+        { "$ref": "#/$defs/userMessage" },
+        { "$ref": "#/$defs/assistantMessage" }
+      ],
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/userMessage" },
+          { "$ref": "#/$defs/assistantMessage" }
+        ]
+      }
+    },
+    "reasoning": {
+      "type": ["string", "null"],
+      "description": "Hidden thinking for the FINAL assistant turn (without <think> tags). MUST be null/absent for mode 'minimal' and a non-empty string for every other mode. For mode 'auto' the first line MUST be 'Effort: <minimal|low|medium|high|xhigh|max>'. Earlier assistant turns never carry reasoning (Qwen best practice: no thinking content in history).",
+      "minLength": 1
+    },
+    "meta": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["source", "license", "split"],
+      "properties": {
+        "source": { "type": "string", "minLength": 1, "description": "Where the example came from, e.g. synthetic:seed-v1 or docs:mdn" },
+        "license": { "type": "string", "minLength": 1, "description": "SPDX id of the example text/code, e.g. Apache-2.0, CC-BY-SA-4.0, MIT" },
+        "url": { "type": "string", "description": "Optional source URL for attribution" },
+        "split": { "type": "string", "enum": ["train", "val", "test"] },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  },
+  "$defs": {
+    "textPart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "text"],
+      "properties": {
+        "type": { "const": "text" },
+        "text": { "type": "string", "minLength": 1 }
+      }
+    },
+    "imagePart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "image_url"],
+      "properties": {
+        "type": { "const": "image_url" },
+        "image_url": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url"],
+          "properties": { "url": { "type": "string", "minLength": 1, "description": "https://, hf://datasets/... or file:// URL; resolved by the dataset build step" } }
+        }
+      }
+    },
+    "content": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "array", "minItems": 1, "items": { "oneOf": [{ "$ref": "#/$defs/textPart" }, { "$ref": "#/$defs/imagePart" }] } }
+      ]
+    },
+    "userMessage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "content"],
+      "properties": {
+        "role": { "const": "user" },
+        "content": { "$ref": "#/$defs/content" }
+      }
+    },
+    "assistantMessage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "content"],
+      "properties": {
+        "role": { "const": "assistant" },
+        "content": { "type": "string", "minLength": 1, "description": "Final answer only. Never put <think> blocks here; use the top-level reasoning field for the last turn." }
+      }
+    }
+  }
+}

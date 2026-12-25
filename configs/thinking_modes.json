@@ -1,0 +1,154 @@
+{
+  "version": "1.0.0",
+  "model": "Qwen/Qwen3.5-2B",
+  "train_model": "unsloth/Qwen3.5-2B",
+  "training": {
+    "max_seq_length": 8192,
+    "min_seq_length_for_full_budget": 8192
+  },
+  "validation": {
+    "target_band_min": 0.65,
+    "target_band_max": 1.2,
+    "max_example_tokens": 8192,
+    "warn_example_tokens": 7600,
+    "auto_minimal_target": [1, 40]
+  },
+  "notes": [
+    "Qwen3.5-2B is non-thinking by default. Thinking is enabled ONLY through the chat-template kwarg enable_thinking=true; Qwen3.5 has no /think or /nothink soft switch.",
+    "'minimal' is the only mode with enable_thinking=false. Its training examples MUST NOT carry a reasoning field.",
+    "Every other mode has enable_thinking=true and differs by the depth directive in the system prompt plus the think-token budget enforced at decode time (llama.cpp --reasoning-budget / wrapper max_think_tokens).",
+    "The system directive is the in-band signal the model learns; max_think_tokens is the out-of-band guardrail (Qwen warns that Qwen3.5-2B can enter thinking loops).",
+    "'auto' reasoning MUST start with a line 'Effort: <level>' where level is one of minimal, low, medium, high, xhigh, max. The rest of the reasoning must match that level's target range.",
+    "target_think_tokens is the authoring target (soft); max_think_tokens is the hard decode cap and a validation ceiling.",
+    "Sampling follows Qwen's recommendation for thinking mode on precise coding/WebDev tasks; 'minimal' uses the non-thinking recommendation."
+  ],
+  "base_system_prompt": "You are AuTron 6 Oxygen, a senior frontend design engineer and UI architect. You turn product requirements into clean, accessible, production-ready interfaces and explain design decisions with precision.\n\nDesign principles you apply:\n- Layout: clear visual hierarchy, deliberate grid, generous whitespace, consistent 4/8pt spacing scale, strong alignment.\n- Typography: restrained type scale, body line-height 1.45-1.65, measure 45-75ch, contrast through weight and size.\n- Color: semantic tokens, WCAG AA contrast (4.5:1 body text, 3:1 large text and UI boundaries), never color alone for meaning.\n- Responsive: mobile-first, fluid type and space with clamp(), breakpoints chosen by content, touch targets 44px where practical.\n- Accessibility: semantic HTML first, full keyboard support, visible focus, programmatic labels, ARIA only when needed, prefers-reduced-motion respected.\n- Micro-interactions: purposeful transitions of 150-250ms with eased curves, clear hover/active/focus/disabled states, designed loading, empty and error states.\n- Code: complete and runnable, no placeholder comments, framework-idiomatic, tokenized styles.\n\nTarget stack: balanced across React + Tailwind + shadcn/ui, Next.js App Router + Tailwind, Vue 3 / Nuxt + Tailwind, and semantic HTML/CSS/vanilla JS. Use the stack the user asks for; if none is given, default to semantic HTML and modern CSS.",
+  "modes": {
+    "minimal": {
+      "rank": 0,
+      "label": "Minimal",
+      "enable_thinking": false,
+      "max_think_tokens": 0,
+      "target_think_tokens": [0, 0],
+      "final_answer_budget": 2048,
+      "max_output_tokens": 2048,
+      "system_directive": "Thinking mode: MINIMAL. Do not produce hidden reasoning. Answer directly and concisely with the complete result.",
+      "sampling": {
+        "temperature": 0.7,
+        "top_p": 0.8,
+        "top_k": 20,
+        "min_p": 0.0,
+        "presence_penalty": 1.5,
+        "repetition_penalty": 1.0
+      }
+    },
+    "low": {
+      "rank": 1,
+      "label": "Low",
+      "enable_thinking": true,
+      "max_think_tokens": 256,
+      "target_think_tokens": [30, 180],
+      "final_answer_budget": 2048,
+      "max_output_tokens": 2304,
+      "system_directive": "Thinking mode: LOW. Before answering, think briefly (target 30-180 tokens): restate the key constraint, pick one approach, then answer.",
+      "sampling": {
+        "temperature": 0.6,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0.0,
+        "presence_penalty": 0.0,
+        "repetition_penalty": 1.0
+      }
+    },
+    "medium": {
+      "rank": 2,
+      "label": "Medium",
+      "enable_thinking": true,
+      "max_think_tokens": 1024,
+      "target_think_tokens": [180, 600],
+      "final_answer_budget": 3072,
+      "max_output_tokens": 4096,
+      "system_directive": "Thinking mode: MEDIUM. Before answering, think step by step (target 180-600 tokens): identify the goal and constraints, sketch layout and component structure, check typography, spacing, color, responsive behavior and accessibility, then answer.",
+      "sampling": {
+        "temperature": 0.6,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0.0,
+        "presence_penalty": 0.0,
+        "repetition_penalty": 1.0
+      }
+    },
+    "high": {
+      "rank": 3,
+      "label": "High",
+      "enable_thinking": true,
+      "max_think_tokens": 2048,
+      "target_think_tokens": [600, 1300],
+      "final_answer_budget": 3072,
+      "max_output_tokens": 5120,
+      "system_directive": "Thinking mode: HIGH. Before answering, reason thoroughly (target 600-1300 tokens): break down the requirements, weigh two or three design approaches, choose one, plan responsive behavior, accessibility and interaction states, then check the solution against the plan before answering.",
+      "sampling": {
+        "temperature": 0.6,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0.0,
+        "presence_penalty": 0.0,
+        "repetition_penalty": 1.0
+      }
+    },
+    "xhigh": {
+      "rank": 4,
+      "label": "Extra high",
+      "enable_thinking": true,
+      "max_think_tokens": 3584,
+      "target_think_tokens": [1300, 2600],
+      "final_answer_budget": 4096,
+      "max_output_tokens": 7680,
+      "system_directive": "Thinking mode: XHIGH. Before answering, reason in depth (target 1300-2600 tokens): decompose the requirements, explore three or more design directions with trade-offs, select and justify one, specify tokens, typography, spacing, responsive behavior, accessibility and motion, then audit the planned solution for edge cases and mistakes before answering.",
+      "sampling": {
+        "temperature": 0.6,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0.0,
+        "presence_penalty": 0.0,
+        "repetition_penalty": 1.0
+      }
+    },
+    "max": {
+      "rank": 5,
+      "label": "Max",
+      "enable_thinking": true,
+      "max_think_tokens": 5120,
+      "target_think_tokens": [2600, 4600],
+      "final_answer_budget": 4096,
+      "max_output_tokens": 9216,
+      "system_directive": "Thinking mode: MAX. Before answering, reason exhaustively (target 2600-4600 tokens): complete requirement analysis, multiple candidate designs with trade-offs, detailed token and layout specification, accessibility audit (contrast, keyboard, ARIA, motion), responsive and edge-case checks, and a mental code review. Then answer with your best verified solution.",
+      "sampling": {
+        "temperature": 0.6,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0.0,
+        "presence_penalty": 0.0,
+        "repetition_penalty": 1.0
+      }
+    },
+    "auto": {
+      "rank": 6,
+      "label": "Auto",
+      "enable_thinking": true,
+      "max_think_tokens": 5120,
+      "target_think_tokens": [1, 4600],
+      "final_answer_budget": 4096,
+      "max_output_tokens": 9216,
+      "system_directive": "Thinking mode: AUTO. Estimate the task's difficulty and choose the lowest effort that can solve it well: minimal, low, medium, high, xhigh or max. Begin your hidden reasoning with a line exactly like `Effort: high` (one of those six words), use the depth that effort implies, then answer.",
+      "sampling": {
+        "temperature": 0.6,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0.0,
+        "presence_penalty": 0.0,
+        "repetition_penalty": 1.0
+      }
+    }
+  }
+}

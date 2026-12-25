@@ -1,0 +1,33 @@
+AuTron 6 Oxygen
+Copyright 2026 AuTron 6 Oxygen contributors
+
+This repository is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party attribution
+-----------------------
+
+1. Qwen/Qwen3.5-2B (base model)
+   - Source: https://huggingface.co/Qwen/Qwen3.5-2B
+   - License: Apache License 2.0, Copyright Alibaba Cloud.
+   - The fine-tuned adapter this repository produces is a derivative of this model
+     and must keep the Apache 2.0 license and attribution.
+
+2. Unsloth notebook recipe
+   - Source: Unsloth's official Qwen3.5-2B Vision notebook
+     (https://github.com/unslothai/notebooks)
+   - License: GNU Lesser General Public License v3.0 (LGPL-3.0).
+   - The pinned installation cell, FastVisionModel loading, PEFT configuration,
+     SFTTrainer setup and GGUF export approaches in
+     notebooks/autron6_oxygen_t4.ipynb are adapted from that notebook.
+   - Unsloth itself is installed at runtime as a dependency under its own license.
+
+3. Qwen3.5 chat template
+   - Source: https://huggingface.co/Qwen/Qwen3.5-2B (tokenizer files)
+   - License: Apache License 2.0, Copyright Alibaba Cloud.
+   - The training renderer uses the tokenizer's own chat template at runtime and
+     does not redistribute the template file.
+
+The hand-written seed examples in data/seed/seed_smoke.jsonl and the synthetic
+data produced by this project are released under Apache 2.0. The synthetic
+generator (to be added) must only ingest documentation with a permissive license
+and must record source and license in each example's `meta` block.
